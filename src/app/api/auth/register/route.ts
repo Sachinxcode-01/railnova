@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getDb, persistDb } from '@/lib/db';
 import { getSessionCookieConfig, hashPassword, signSessionToken } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { buildWelcomeEmail, sendEmail } from '@/lib/email';
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters.').max(80),
@@ -78,6 +79,7 @@ export async function POST(req: NextRequest) {
       timestamp: new Date().toISOString(),
     });
     await persistDb(db);
+    void sendEmail(buildWelcomeEmail({ name: newUser.name, email: newUser.email }));
 
     const token = signSessionToken({ userId: newUser.id, email: newUser.email, role: newUser.role });
     const res = NextResponse.json(

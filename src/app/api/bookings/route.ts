@@ -5,6 +5,7 @@ import { getSessionFromCookies } from '@/lib/auth';
 import { getDb, persistDb } from '@/lib/db';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { BookingRecord } from '@/lib/types';
+import { buildBookingConfirmationEmail, buildPaymentFailedEmail, sendEmail } from '@/lib/email';
 
 const createBookingSchema = z.object({
   idempotencyKey: z.string().min(8).max(80),
@@ -240,6 +241,7 @@ export async function POST(req: NextRequest) {
     await persistDb(db);
 
     if (!paymentSucceeded) {
+      void sendEmail(buildPaymentFailedEmail(booking));
       return NextResponse.json(
         {
           error: 'Test-mode payment authorization declined. You can safely retry with another method.',
@@ -250,6 +252,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    void sendEmail(buildBookingConfirmationEmail(booking));
     return NextResponse.json({ booking }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'Failed to create booking.' }, { status: 500 });

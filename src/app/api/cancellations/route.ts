@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSessionFromCookies } from '@/lib/auth';
 import { getDb, persistDb } from '@/lib/db';
+import { buildCancellationEmail, sendEmail } from '@/lib/email';
 
 const cancelSchema = z.object({
   bookingId: z.string().min(3),
@@ -69,6 +70,7 @@ export async function POST(req: NextRequest) {
     timestamp: now,
   });
   await persistDb(db);
+  void sendEmail(buildCancellationEmail({ booking, cancellation }));
 
   return NextResponse.json({ cancellation, booking });
 }

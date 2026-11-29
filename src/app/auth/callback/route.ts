@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { getDb, persistDb } from '@/lib/db';
 import { getSessionCookieConfig, signSessionToken } from '@/lib/auth';
+import { buildWelcomeEmail, sendEmail } from '@/lib/email';
 
 export async function GET(req: NextRequest) {
   const { searchParams, origin } = new URL(req.url);
@@ -64,6 +65,7 @@ export async function GET(req: NextRequest) {
         timestamp: new Date().toISOString(),
       });
       await persistDb(db);
+      void sendEmail(buildWelcomeEmail({ name: user.name, email: user.email }));
     }
 
     const token = signSessionToken({ userId: user.id, email: user.email, role: user.role });
