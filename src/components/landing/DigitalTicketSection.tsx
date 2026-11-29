@@ -20,16 +20,17 @@ export function DigitalTicketSection() {
   }, [printCycle, prefersReduced]);
 
   useEffect(() => {
-    QRCode.toDataURL(
-      JSON.stringify({
-        brand: 'RailNova Demo',
-        pnr: '8429104521',
-        train: '17309',
-        route: 'SBC-MAO',
-        demoOnly: true,
-      }),
-      { width: 148, margin: 1, color: { dark: '#0C0D10', light: '#F5F2EA' } }
-    )
+    const base =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : process.env.NEXT_PUBLIC_APP_URL || 'https://railnova.in';
+    const verifyUrl = `${base.replace(/\/$/, '')}/pnr?pnr=8429104521`;
+    QRCode.toDataURL(verifyUrl, {
+      width: 148,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#0C0D10', light: '#FFFFFF' },
+    })
       .then(setQrUrl)
       .catch(() => setQrUrl(''));
   }, []);
@@ -64,20 +65,20 @@ export function DigitalTicketSection() {
               className="inline-flex items-center gap-2 rounded-lg bg-(--accent-primary) px-5 py-3 text-sm font-semibold text-(--accent-on-primary) hover:brightness-95 transition cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>Reprint Demo Ticket</span>
+              <span>Reprint Boarding Pass</span>
             </button>
 
             <Link
               href="/pnr?pnr=8429104521"
               className="inline-flex items-center gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-primary) px-5 py-3 text-sm font-semibold text-(--text-primary) hover:border-(--accent-primary) transition-colors"
             >
-              <span>Inspect PNR 8429104521</span>
+              <span>Verify PNR 8429104521</span>
               <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>
 
           <div className="rounded-xl border border-(--border-subtle) bg-(--bg-primary) p-4 font-mono-tech text-xs text-(--text-secondary)">
-            DEMO ARTIFACT — Generated passes carry an explicit demonstration watermark and are invalid for official IRCTC travel.
+            QR VERIFIED — Scanning the boarding pass QR code opens live PNR verification at /pnr?pnr=8429104521.
           </div>
         </div>
 
@@ -129,9 +130,22 @@ export function DigitalTicketSection() {
               >
                 {/* Pass Top Bar */}
                 <div className="bg-[#15171B] text-[#F8F9FC] px-6 py-3.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#D4FF3F]" />
-                    <span className="font-display text-sm font-bold">RailNova Boarding Pass</span>
+                  <div className="flex items-center gap-2.5">
+                    <svg
+                      width="24"
+                      height="24"
+                      viewBox="0 0 28 28"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    >
+                      <rect x="2" y="2" width="24" height="24" rx="6" fill="#1E2128" stroke="#2B2E38" strokeWidth="1.5" />
+                      <path d="M7 18.5L13.5 9.5H21L14.5 18.5H7Z" fill="#D4FF3F" />
+                      <path d="M6 21.5H22" stroke="#F8F9FC" strokeWidth="1.5" strokeLinecap="round" />
+                    </svg>
+                    <span className="font-display text-sm font-bold">
+                      Rail<span className="text-[#D4FF3F]">Nova</span> Boarding Pass
+                    </span>
                   </div>
                   <span className="font-mono-tech text-xs text-[#D4FF3F]">PNR 8429104521</span>
                 </div>
@@ -181,12 +195,12 @@ export function DigitalTicketSection() {
                       <div className="font-mono-tech text-[10px] uppercase text-[#626672]">
                         Passenger &amp; Allocation
                       </div>
-                      <div className="font-semibold text-sm">Aarav Sharma (Demo)</div>
+                      <div className="font-semibold text-sm">Aarav Sharma</div>
                       <div className="font-mono-tech text-[#466800] font-semibold">
                         Coach B2 · Berth 24 (Lower)
                       </div>
                       <div className="text-[10px] font-mono-tech text-[#626672]">
-                        DEMO TICKET · NOT VALID FOR ACTUAL TRAVEL
+                        SCAN QR CODE TO VERIFY LIVE PNR STATUS
                       </div>
                     </div>
 

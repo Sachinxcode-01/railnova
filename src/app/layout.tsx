@@ -30,13 +30,13 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://railnova.demo'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://railnova.in'),
   title: {
     default: 'RailNova — Beyond the Destination | Next-Generation Indian Railway Booking',
     template: '%s | RailNova',
   },
   description:
-    'Experience Indian railway journeys redefined. Search Vande Bharat & Rajdhani trains, visualise coaches, track trains, and book demonstration tickets.',
+    'Experience Indian railway journeys redefined. Search Vande Bharat & Rajdhani trains, visualise coaches, track trains, and book digital e-tickets.',
   openGraph: {
     title: 'RailNova — Beyond the Destination',
     description: 'Next-generation Indian railway ticket booking and journey discovery platform.',
