@@ -28,6 +28,7 @@ function escapeHtml(value: string): string {
 }
 
 function renderEmailShell({
+  preheader,
   badge,
   title,
   subtitle,
@@ -43,6 +44,9 @@ function renderEmailShell({
   ctaLabel: string;
   ctaHref: string;
 }): string {
+  const preheaderHtml = preheader
+    ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F5F2EA;">${escapeHtml(preheader)}</div>`
+    : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -51,6 +55,7 @@ function renderEmailShell({
   <title>${escapeHtml(title)}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#F5F2EA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0C0D10;">
+  ${preheaderHtml}
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F5F2EA;padding:32px 16px;">
     <tr>
       <td align="center">
@@ -349,6 +354,25 @@ export function buildPaymentFailedEmail(booking: BookingRecord): EmailMessage {
   };
 }
 
+function extractEmailDomain(address: string): string | null {
+  const match = address.match(/@([a-zA-Z0-9.-]+)/);
+  return match ? match[1].toLowerCase() : null;
+}
+
+function resolveSmtpFrom(smtpUser: string): string {
+  const configuredFrom = process.env.EMAIL_FROM?.trim();
+  if (!configuredFrom) {
+    return `RailNova <${smtpUser}>`;
+  }
+  const smtpDomain = extractEmailDomain(smtpUser);
+  const fromDomain = extractEmailDomain(configuredFrom);
+  // Keep From aligned with SMTP_USER's domain so SPF/DKIM/DMARC do not fail.
+  if (smtpDomain && fromDomain && smtpDomain === fromDomain) {
+    return configuredFrom;
+  }
+  return `RailNova <${smtpUser}>`;
+}
+
 export async function sendEmail(message: EmailMessage): Promise<EmailSendResult> {
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS;
@@ -367,12 +391,15 @@ export async function sendEmail(message: EmailMessage): Promise<EmailSendResult>
         },
       });
       await transporter.sendMail({
-        from: process.env.EMAIL_FROM || `RailNova <${smtpUser}>`,
+        from: resolveSmtpFrom(smtpUser),
         replyTo: smtpUser,
         to: message.to,
         subject: message.subject,
         html: message.html,
         text: message.text,
+        headers: {
+          'X-Auto-Response-Suppress': 'OOF, AutoReply',
+        },
       });
       return { sent: true, provider: 'smtp' };
     } catch (err) {
@@ -399,10 +426,14 @@ export async function sendEmail(message: EmailMessage): Promise<EmailSendResult>
       },
       body: JSON.stringify({
         from,
+        reply_to: RAILNOVA_CONTACT.email,
         to: [message.to],
         subject: message.subject,
         html: message.html,
         text: message.text,
+        headers: {
+          'X-Auto-Response-Suppress': 'OOF, AutoReply',
+        },
       }),
     });
     if (!res.ok) {
