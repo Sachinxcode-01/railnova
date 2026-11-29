@@ -68,7 +68,9 @@ The home page (`/`) pairs a GSAP-choreographed hero and `SmartBookingPanel` with
 - **Interactive Coach Visualisation (`/book`)**
   Inspect coach bays and berth configurations (`1A`, `2A`, `3A`, `3E`, `CC`, `EC`, `SL`, `2S`) with interactive seat selection, preference matching, and accessible berth markers.
 - **Smart Booking & Digital E-Tickets (`/book`, `/thank-you`, `/dashboard`)**
-  Generate perforated Champagne Ivory boarding passes with embedded **QR codes** (`qrcode`) and downloadable **PDF tickets** (`jspdf`), plus instant cancellation and refund tracking.
+  Generate perforated Champagne Ivory boarding passes with embedded **QR codes** (`qrcode`) bound to each booking's PNR and downloadable **PDF tickets** (`jspdf`), plus instant cancellation and refund tracking.
+- **Transactional Email Notifications**
+  Optional SMTP (`nodemailer`) and Resend email delivery for registration, booking confirmations (status-aware for `CONFIRMED`, `RAC`, and `WAITLIST`), cancellations, and payment failures—automatically labeled `[DEMO]` for demonstration bookings with no real ticket, charge, or refund.
 - **Live Corridor Telemetry (`/live-tracking`)**
   Interactive train tracking with station progression, halt durations, platform numbers, speed telemetry, and MapLibre GL support.
 - **PNR Status Lookup (`/pnr`)**
@@ -139,7 +141,9 @@ Railway-Ticket-Bookings/
 │   ├── components/
 │   │   ├── landing/               # 9 modular landing page sections
 │   │   └── ...                    # CoachVisualisation, DigitalTicket, NovaAI, SmartBookingPanel, Navbar, Footer
-│   └── lib/                       # Auth helpers, DB layer, rate limiter, railway seed data & types
+│   └── lib/                       # Auth helpers, DB layer, email templates, rate limiter, railway seed data & types
+├── tests/
+│   └── core.test.ts               # Node test runner suite (auth, rate limiting, seed DB, email templates)
 ├── .env.example                   # Environment variable template
 ├── next.config.ts                 # Next.js configuration & security headers
 ├── package.json                   # Scripts & dependencies
@@ -208,6 +212,12 @@ Railway-Ticket-Bookings/
 | `RAZORPAY_KEY_SECRET` | No | Optional Razorpay test/live mode secret |
 | `OPENROUTER_API_KEY` | No | Optional OpenRouter key for Nova AI |
 | `GEMINI_API_KEY` | No | Optional Gemini key for Nova AI |
+| `SMTP_HOST` | No | Optional SMTP host (defaults to `smtp.gmail.com`) |
+| `SMTP_PORT` | No | Optional SMTP port (defaults to `465`) |
+| `SMTP_USER` | No | Optional SMTP username for transactional emails |
+| `SMTP_PASS` | No | Optional SMTP password/app password |
+| `RESEND_API_KEY` | No | Optional Resend API key (fallback when SMTP is unset) |
+| `EMAIL_FROM` | No | Optional sender address for transactional emails |
 
 ---
 
@@ -242,10 +252,11 @@ Use the pre-seeded traveller account to explore booking, PNR, and cancellation f
 
 ## Verification & Scripts
 
-Run TypeScript verification and the Next.js production build before deploying:
+Run TypeScript verification, tests, and the Next.js production build before deploying:
 
 ```bash
 npm run typecheck
+npm test
 npm run build
 ```
 
@@ -254,5 +265,5 @@ Additional scripts defined in `package.json`:
 ```bash
 npm run start   # Start production server after build
 npm run backup  # Run scripts/backup-db.mjs database backup
-npm run lint    # Runs `next lint` (requires an eslint.config.* file in Next.js 16)
+npm run lint    # Run `eslint src` using eslint.config.mjs
 ```
