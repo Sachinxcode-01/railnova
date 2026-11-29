@@ -11,10 +11,10 @@ export function Footer() {
           <div className="md:col-span-4 space-y-4">
             <RailNovaLogo />
             <p className="text-sm text-(--text-secondary) max-w-sm leading-relaxed">
-              Beyond the Destination. A next-generation Indian railway travel, live corridor telemetry, and digital ticketing platform built with precision engineering.
+              Beyond the Destination. A next-generation Indian railway travel, simulated corridor telemetry, and digital ticketing platform built with precision engineering.
             </p>
             <p className="text-xs font-mono-tech text-(--text-secondary)">
-              Independent railway travel &amp; ticketing platform. Not affiliated with Indian Railways or IRCTC.
+              Independent railway travel &amp; ticketing platform. Corridor telemetry is simulated unless a live provider is configured. Not affiliated with Indian Railways or IRCTC.
             </p>
           </div>
 
