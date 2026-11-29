@@ -11,10 +11,10 @@ export function Footer() {
           <div className="md:col-span-4 space-y-4">
             <RailNovaLogo />
             <p className="text-sm text-(--text-secondary) max-w-sm leading-relaxed">
-              Beyond the Destination. A next-generation Indian railway travel &amp; booking demonstration platform built with precision engineering and editorial craft.
+              Beyond the Destination. A next-generation Indian railway travel, live corridor telemetry, and digital ticketing platform built with precision engineering.
             </p>
             <p className="text-xs font-mono-tech text-(--text-secondary)">
-              DEMO PLATFORM — Schedules, PNRs, live telemetry, and payments are simulated for demonstration and are not valid for official IRCTC travel.
+              Independent railway travel &amp; ticketing platform. Not affiliated with Indian Railways or IRCTC.
             </p>
           </div>
 
@@ -32,9 +32,9 @@ export function Footer() {
             <h3 className="text-xs font-semibold uppercase tracking-widest text-(--text-secondary)">Account</h3>
             <ul className="space-y-2.5 text-sm">
               <li><Link href="/dashboard" className="text-(--text-primary) hover:text-(--accent-primary) transition-colors">My Journeys</Link></li>
+              <li><Link href="/book" className="text-(--text-primary) hover:text-(--accent-primary) transition-colors">Book Tickets</Link></li>
               <li><Link href="/auth/signin" className="text-(--text-primary) hover:text-(--accent-primary) transition-colors">Sign In</Link></li>
               <li><Link href="/auth/register" className="text-(--text-primary) hover:text-(--accent-primary) transition-colors">Register</Link></li>
-              <li><Link href="/admin" className="text-(--text-primary) hover:text-(--accent-primary) transition-colors">Admin Console</Link></li>
             </ul>
           </div>
 
@@ -66,15 +66,20 @@ export function Footer() {
             </div>
 
             <div className="rounded-lg border border-(--border-subtle) bg-(--bg-surface) p-3 text-xs font-mono-tech space-y-1 text-(--text-secondary)">
-              <div className="text-[10px] uppercase tracking-wider text-(--text-primary)">Demo Credentials</div>
-              <div>Traveller: traveler@railnova.demo · Pass: Travel@RailNova2026</div>
-              <div>Demo PNR: 8429104521</div>
+              <div className="text-[10px] uppercase tracking-wider text-(--text-primary)">Service &amp; Compliance</div>
+              <div>Rail Emergency: {RAILNOVA_CONTACT.emergencyDisplay}</div>
+              <div>
+                Grievance Officer:{' '}
+                <a href={`mailto:${RAILNOVA_CONTACT.grievanceEmail}`} className="text-(--accent-primary) hover:underline">
+                  {RAILNOVA_CONTACT.grievanceEmail}
+                </a>
+              </div>
             </div>
           </div>
         </div>
 
         <div className="mt-12 pt-6 border-t border-(--border-subtle) flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-(--text-secondary)">
-          <span>© {new Date().getFullYear()} {RAILNOVA_CONTACT.companyName}</span>
+          <span>© {new Date().getFullYear()} {RAILNOVA_CONTACT.companyName}. All rights reserved.</span>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/contact" className="hover:text-(--accent-primary) transition-colors">
               Contact Us
@@ -89,7 +94,7 @@ export function Footer() {
               Open-Source Licences
             </Link>
             <CookieSettingsButton />
-            <span>Photography via Unsplash (licensed editorial stand-ins).</span>
+            <span>Photography licensed via Unsplash.</span>
           </div>
         </div>
       </div>
