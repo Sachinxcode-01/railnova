@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/utils/supabase/middleware';
 
-export function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const proto = req.headers.get('x-forwarded-proto');
   const host = req.headers.get('host') || '';
   const isLocalHost = host.startsWith('localhost') || host.startsWith('127.0.0.1');
@@ -12,7 +13,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(httpsUrl, 308);
   }
 
-  const res = NextResponse.next();
+  const res = await createClient(req);
   res.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('X-Frame-Options', 'DENY');

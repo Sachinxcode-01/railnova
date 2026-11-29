@@ -1,6 +1,5 @@
 import { ImageResponse } from 'next/og';
 
-export const runtime = 'edge';
 export const alt = 'RailNova — Beyond the Destination | Next-Generation Indian Railway Booking';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';

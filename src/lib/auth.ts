@@ -1,5 +1,4 @@
 import crypto from 'crypto';
-import { cookies } from 'next/headers';
 
 const SESSION_COOKIE_NAME = 'railnova_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -81,6 +80,7 @@ export function verifySessionToken(token: string): SessionPayload | null {
 }
 
 export async function getSessionFromCookies(): Promise<SessionPayload | null> {
+  const { cookies } = await import('next/headers');
   const store = await cookies();
   const token = store.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;

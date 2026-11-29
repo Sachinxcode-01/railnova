@@ -147,7 +147,7 @@ export interface UserProfile {
   phone?: string;
   passwordHash: string;
   role: 'user' | 'admin';
-  provider: 'credentials' | 'google-demo' | 'otp-demo';
+  provider: 'credentials' | 'google' | 'google-demo' | 'otp-demo';
   savedPassengers: PassengerInput[];
   favouriteRoutes: { fromCode: string; toCode: string }[];
   favouriteDestinations: string[];
