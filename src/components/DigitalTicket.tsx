@@ -44,22 +44,39 @@ function formatIssuedDate(iso: string): string {
 }
 
 export function DigitalTicket({ booking }: DigitalTicketProps) {
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [qrState, setQrState] = useState<{ pnr: string; dataUrl: string } | null>(null);
   const [verifyUrl, setVerifyUrl] = useState<string>(() => getVerificationUrl(booking.pnr));
   const [sharedMsg, setSharedMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const url = getVerificationUrl(booking.pnr);
+    let cancelled = false;
+    const targetPnr = booking.pnr;
+    const url = getVerificationUrl(targetPnr);
     setVerifyUrl(url);
+
     QRCode.toDataURL(url, {
       width: 220,
       margin: 1,
       errorCorrectionLevel: 'M',
       color: { dark: '#0C0D10', light: '#FFFFFF' },
     })
-      .then(setQrDataUrl)
-      .catch(() => setQrDataUrl(''));
+      .then((dataUrl) => {
+        if (!cancelled) {
+          setQrState({ pnr: targetPnr, dataUrl });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setQrState({ pnr: targetPnr, dataUrl: '' });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [booking.pnr]);
+
+  const activeQrDataUrl = qrState?.pnr === booking.pnr ? qrState.dataUrl : '';
 
   const handleDownloadPdf = () => {
     const doc = new jsPDF();
@@ -128,10 +145,10 @@ export function DigitalTicket({ booking }: DigitalTicketProps) {
     doc.text(`Arr: ${booking.arrivalTime}`, 138, 86, { align: 'right' });
 
     // Live QR Code
-    if (qrDataUrl) {
+    if (activeQrDataUrl) {
       doc.setFillColor(255, 255, 255);
       doc.roundedRect(150, 58, 46, 46, 2, 2, 'FD');
-      doc.addImage(qrDataUrl, 'PNG', 153, 60, 40, 40);
+      doc.addImage(activeQrDataUrl, 'PNG', 153, 60, 40, 40);
       doc.setFontSize(7);
       doc.setTextColor(98, 102, 114);
       doc.text('SCAN FOR LIVE PNR', 173, 108, { align: 'center' });
@@ -388,9 +405,9 @@ export function DigitalTicket({ booking }: DigitalTicketProps) {
           {/* Perforated Live QR Stub */}
           <div className="lg:col-span-4 lg:border-l lg:border-dashed lg:border-[#0C0D10]/25 lg:pl-6 flex flex-col items-center justify-center text-center space-y-3">
             <div className="rounded-xl bg-white p-2.5 border border-[#E4E1D9] shadow-sm">
-              {qrDataUrl ? (
+              {activeQrDataUrl ? (
                 <img
-                  src={qrDataUrl}
+                  src={activeQrDataUrl}
                   alt={`Live PNR verification QR code for ${booking.pnr}`}
                   className="h-40 w-40 rounded"
                 />

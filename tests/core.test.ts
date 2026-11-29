@@ -131,7 +131,37 @@ describe('Transactional Email Templates', () => {
 
     const confirm = buildBookingConfirmationEmail(sampleBooking);
     assert.ok(confirm.subject.includes('8429104521'));
+    assert.ok(confirm.subject.includes('[DEMO]'));
+    assert.ok(confirm.subject.includes('Confirmed'));
     assert.ok(confirm.html.includes('/pnr?pnr=8429104521'));
+    assert.ok(confirm.html.includes('no real ticket, charge, or refund occurred'));
+    assert.ok(confirm.text.includes('[DEMO]'));
+    assert.ok(confirm.text.includes('no real ticket, charge, or refund occurred'));
+
+    const racBooking = { ...sampleBooking, bookingStatus: 'RAC' as const };
+    const racEmail = buildBookingConfirmationEmail(racBooking);
+    assert.ok(!racEmail.subject.includes('Confirmed'));
+    assert.ok(racEmail.subject.includes('RAC'));
+    assert.ok(!racEmail.html.includes('Booking Confirmed'));
+    assert.ok(racEmail.html.includes('RAC Booking'));
+    assert.ok(!racEmail.text.includes('Confirmed'));
+    assert.ok(racEmail.text.includes('RAC'));
+
+    const wlBooking = { ...sampleBooking, bookingStatus: 'WAITLIST' as const };
+    const wlEmail = buildBookingConfirmationEmail(wlBooking);
+    assert.ok(!wlEmail.subject.includes('Confirmed'));
+    assert.ok(wlEmail.subject.includes('Waitlisted'));
+    assert.ok(!wlEmail.html.includes('Booking Confirmed'));
+    assert.ok(wlEmail.html.includes('Waitlisted Booking'));
+    assert.ok(!wlEmail.text.includes('Confirmed'));
+    assert.ok(wlEmail.text.includes('Waitlisted'));
+
+    const realBooking = { ...sampleBooking, isDemo: false as unknown as true };
+    const realConfirm = buildBookingConfirmationEmail(realBooking);
+    assert.ok(!realConfirm.subject.includes('[DEMO]'));
+    assert.ok(!realConfirm.html.includes('Demonstration Booking'));
+    assert.ok(realConfirm.html.includes('Total Paid:'));
+    assert.ok(!realConfirm.text.includes('[DEMO]'));
 
     const cancel = buildCancellationEmail({
       booking: sampleBooking,
@@ -147,9 +177,33 @@ describe('Transactional Email Templates', () => {
       },
     });
     assert.ok(cancel.html.includes('425'));
+    assert.ok(cancel.subject.includes('[DEMO]'));
+    assert.ok(cancel.html.includes('no real ticket, charge, or refund occurred'));
+    assert.ok(cancel.text.includes('[DEMO]'));
+    assert.ok(cancel.text.includes('no real ticket, charge, or refund occurred'));
+
+    const realCancel = buildCancellationEmail({
+      booking: realBooking,
+      cancellation: {
+        id: 'can_2',
+        bookingId: 'bkg_1',
+        pnr: '8429104521',
+        userId: 'usr_1',
+        reason: 'Plan changed',
+        refundAmount: 425,
+        status: 'PROCESSED',
+        createdAt: new Date().toISOString(),
+      },
+    });
+    assert.ok(!realCancel.subject.includes('[DEMO]'));
+    assert.ok(!realCancel.html.includes('Demonstration Booking'));
+    assert.ok(!realCancel.text.includes('[DEMO]'));
 
     const failed = buildPaymentFailedEmail(sampleBooking);
     assert.ok(failed.html.includes('RN-2026-8429'));
+    assert.ok(failed.subject.includes('[DEMO]'));
+    assert.ok(failed.html.includes('no real ticket, charge, or refund occurred'));
+    assert.ok(failed.text.includes('no real ticket, charge, or refund occurred'));
 
     const prevKey = process.env.RESEND_API_KEY;
     const prevSmtpUser = process.env.SMTP_USER;

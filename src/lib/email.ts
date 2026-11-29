@@ -163,9 +163,53 @@ export function buildWelcomeEmail({ name, email }: { name: string; email: string
   };
 }
 
+const DEMO_NOTICE_TEXT = 'Demonstration only: no real ticket, charge, or refund occurred.';
+
+function renderDemoNoticeHtml(): string {
+  return `
+      <div style="margin-bottom:14px;padding:10px 12px;border-radius:8px;background-color:#FEF3C7;border:1px solid #F59E0B;font-size:12px;color:#92400E;">
+        <strong>Demonstration Booking:</strong> ${DEMO_NOTICE_TEXT}
+      </div>`;
+}
+
+function getBookingStatusCopy(status: BookingRecord['bookingStatus'], pnr: string) {
+  switch (status) {
+    case 'CONFIRMED':
+      return {
+        preheaderAction: 'confirmed',
+        title: `Booking Confirmed · PNR ${pnr}`,
+        subjectLabel: 'Confirmed',
+        textHeading: 'RailNova E-Ticket Confirmed',
+      };
+    case 'RAC':
+      return {
+        preheaderAction: 'on RAC',
+        title: `RAC Booking · PNR ${pnr}`,
+        subjectLabel: '(RAC)',
+        textHeading: 'RailNova E-Ticket (RAC)',
+      };
+    case 'WAITLIST':
+      return {
+        preheaderAction: 'waitlisted',
+        title: `Waitlisted Booking · PNR ${pnr}`,
+        subjectLabel: '(Waitlisted)',
+        textHeading: 'RailNova E-Ticket (Waitlisted)',
+      };
+    default:
+      return {
+        preheaderAction: status.toLowerCase(),
+        title: `Booking ${status} · PNR ${pnr}`,
+        subjectLabel: `(${status})`,
+        textHeading: `RailNova E-Ticket (${status})`,
+      };
+  }
+}
+
 export function buildBookingConfirmationEmail(booking: BookingRecord): EmailMessage {
   const appUrl = getAppUrl();
   const verifyUrl = `${appUrl}/pnr?pnr=${encodeURIComponent(booking.pnr)}`;
+  const isDemo = Boolean(booking.isDemo);
+  const statusCopy = getBookingStatusCopy(booking.bookingStatus, booking.pnr);
 
   const passengerRows = booking.passengers
     .map(
@@ -180,11 +224,12 @@ export function buildBookingConfirmationEmail(booking: BookingRecord): EmailMess
     .join('');
 
   const html = renderEmailShell({
-    preheader: `PNR ${booking.pnr} confirmed for ${booking.trainNumber} ${booking.fromCode} to ${booking.toCode}.`,
-    badge: booking.bookingStatus,
-    title: `Booking Confirmed · PNR ${booking.pnr}`,
+    preheader: `${isDemo ? '[DEMO] ' : ''}PNR ${booking.pnr} ${statusCopy.preheaderAction} for ${booking.trainNumber} ${booking.fromCode} to ${booking.toCode}.`,
+    badge: isDemo ? `DEMO · ${booking.bookingStatus}` : booking.bookingStatus,
+    title: statusCopy.title,
     subtitle: `${booking.trainNumber} ${booking.trainName} (${booking.className} · ${booking.quota})`,
     bodyHtml: `
+      ${isDemo ? renderDemoNoticeHtml() : ''}
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FAF8F3;border:1px solid #E4E1D9;border-radius:10px;margin-bottom:16px;">
         <tr>
           <td style="padding:16px;">
@@ -219,17 +264,17 @@ export function buildBookingConfirmationEmail(booking: BookingRecord): EmailMess
       </table>
 
       <div style="font-size:13px;color:#626672;">
-        Total Paid: <strong style="color:#0C0D10;">₹${booking.totalAmount.toLocaleString('en-IN')}</strong> (${escapeHtml(booking.paymentMethod)} · ${escapeHtml(booking.bookingReference)})
+        ${isDemo ? 'Demo Total (Not Charged)' : 'Total Paid'}: <strong style="color:#0C0D10;">₹${booking.totalAmount.toLocaleString('en-IN')}</strong> (${escapeHtml(booking.paymentMethod)} · ${escapeHtml(booking.bookingReference)})
       </div>
     `,
     ctaLabel: 'View Digital Ticket & Live PNR',
     ctaHref: verifyUrl,
   });
 
-  const text = `RailNova E-Ticket Confirmed\nPNR: ${booking.pnr} | Ref: ${booking.bookingReference}\nTrain: ${booking.trainNumber} ${booking.trainName}\nRoute: ${booking.fromCode} (${booking.departureTime}) -> ${booking.toCode} (${booking.arrivalTime}) on ${booking.journeyDate}\nTotal Paid: INR ${booking.totalAmount}\nVerify: ${verifyUrl}`;
+  const text = `${isDemo ? '[DEMO] ' : ''}${statusCopy.textHeading}\nPNR: ${booking.pnr} | Ref: ${booking.bookingReference}\nTrain: ${booking.trainNumber} ${booking.trainName}\nRoute: ${booking.fromCode} (${booking.departureTime}) -> ${booking.toCode} (${booking.arrivalTime}) on ${booking.journeyDate}\n${isDemo ? `Demo Total (Not Charged): INR ${booking.totalAmount}\n${DEMO_NOTICE_TEXT}` : `Total Paid: INR ${booking.totalAmount}`}\nVerify: ${verifyUrl}`;
   return {
     to: booking.contactEmail,
-    subject: `RailNova E-Ticket Confirmed · PNR ${booking.pnr} (${booking.fromCode}→${booking.toCode})`,
+    subject: `${isDemo ? '[DEMO] ' : ''}RailNova E-Ticket ${statusCopy.subjectLabel} · PNR ${booking.pnr} (${booking.fromCode}→${booking.toCode})`,
     html,
     text,
   };
@@ -243,19 +288,21 @@ export function buildCancellationEmail({
   cancellation: CancellationRequest;
 }): EmailMessage {
   const appUrl = getAppUrl();
+  const isDemo = Boolean(booking.isDemo);
 
   const html = renderEmailShell({
-    preheader: `PNR ${booking.pnr} cancelled. Refund of ₹${cancellation.refundAmount.toLocaleString('en-IN')} processed.`,
-    badge: 'Cancelled',
+    preheader: `${isDemo ? '[DEMO] ' : ''}PNR ${booking.pnr} cancelled. ${isDemo ? 'Simulated refund' : 'Refund'} of ₹${cancellation.refundAmount.toLocaleString('en-IN')} processed.`,
+    badge: isDemo ? 'DEMO · Cancelled' : 'Cancelled',
     title: `Booking Cancelled · PNR ${booking.pnr}`,
     subtitle: `Your cancellation for ${booking.trainNumber} ${booking.trainName} (${booking.fromCode} → ${booking.toCode}) is complete.`,
     bodyHtml: `
+      ${isDemo ? renderDemoNoticeHtml() : ''}
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FAF8F3;border:1px solid #E4E1D9;border-radius:10px;">
         <tr>
           <td style="padding:16px;font-size:13px;line-height:1.7;">
             <div><strong>Cancellation ID:</strong> ${escapeHtml(cancellation.id)}</div>
             <div><strong>Journey Date:</strong> ${escapeHtml(booking.journeyDate)}</div>
-            <div><strong>Refund Amount:</strong> ₹${cancellation.refundAmount.toLocaleString('en-IN')} (${escapeHtml(cancellation.status)})</div>
+            <div><strong>${isDemo ? 'Simulated Refund Amount' : 'Refund Amount'}:</strong> ₹${cancellation.refundAmount.toLocaleString('en-IN')} (${escapeHtml(cancellation.status)})</div>
             <div><strong>Reason:</strong> ${escapeHtml(cancellation.reason)}</div>
           </td>
         </tr>
@@ -265,10 +312,10 @@ export function buildCancellationEmail({
     ctaHref: `${appUrl}/trains`,
   });
 
-  const text = `RailNova Booking Cancelled\nPNR: ${booking.pnr}\nRefund: INR ${cancellation.refundAmount} (${cancellation.status})\nReason: ${cancellation.reason}`;
+  const text = `${isDemo ? '[DEMO] ' : ''}RailNova Booking Cancelled\nPNR: ${booking.pnr}\n${isDemo ? 'Simulated Refund' : 'Refund'}: INR ${cancellation.refundAmount} (${cancellation.status})\nReason: ${cancellation.reason}${isDemo ? `\n${DEMO_NOTICE_TEXT}` : ''}`;
   return {
     to: booking.contactEmail,
-    subject: `RailNova Cancellation & Refund · PNR ${booking.pnr}`,
+    subject: `${isDemo ? '[DEMO] ' : ''}RailNova Cancellation & Refund · PNR ${booking.pnr}`,
     html,
     text,
   };
@@ -276,13 +323,15 @@ export function buildCancellationEmail({
 
 export function buildPaymentFailedEmail(booking: BookingRecord): EmailMessage {
   const appUrl = getAppUrl();
+  const isDemo = Boolean(booking.isDemo);
 
   const html = renderEmailShell({
-    preheader: `Payment authorization failed for ${booking.trainNumber} (${booking.fromCode} to ${booking.toCode}).`,
-    badge: 'Payment Failed',
+    preheader: `${isDemo ? '[DEMO] ' : ''}Payment authorization failed for ${booking.trainNumber} (${booking.fromCode} to ${booking.toCode}).`,
+    badge: isDemo ? 'DEMO · Payment Failed' : 'Payment Failed',
     title: 'Payment Could Not Be Completed',
     subtitle: `Your payment attempt for ${booking.trainNumber} ${booking.trainName} on ${booking.journeyDate} was declined.`,
     bodyHtml: `
+      ${isDemo ? renderDemoNoticeHtml() : ''}
       <p style="margin:0 0 12px 0;color:#626672;">
         No confirmed seat was issued for reference <strong>${escapeHtml(booking.bookingReference)}</strong> (₹${booking.totalAmount.toLocaleString('en-IN')}). You can retry with another payment method.
       </p>
@@ -291,10 +340,10 @@ export function buildPaymentFailedEmail(booking: BookingRecord): EmailMessage {
     ctaHref: `${appUrl}/book?trainNumber=${encodeURIComponent(booking.trainNumber)}&classCode=${encodeURIComponent(booking.classCode)}`,
   });
 
-  const text = `RailNova Payment Failed\nRef: ${booking.bookingReference}\nAmount: INR ${booking.totalAmount}\nRetry at: ${appUrl}/book`;
+  const text = `${isDemo ? '[DEMO] ' : ''}RailNova Payment Failed\nRef: ${booking.bookingReference}\nAmount: INR ${booking.totalAmount}${isDemo ? `\n${DEMO_NOTICE_TEXT}` : ''}\nRetry at: ${appUrl}/book`;
   return {
     to: booking.contactEmail,
-    subject: `RailNova Payment Declined · Ref ${booking.bookingReference}`,
+    subject: `${isDemo ? '[DEMO] ' : ''}RailNova Payment Declined · Ref ${booking.bookingReference}`,
     html,
     text,
   };

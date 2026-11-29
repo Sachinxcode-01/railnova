@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { getDb, persistDb } from '@/lib/db';
 import { getSessionCookieConfig, hashPassword, signSessionToken } from '@/lib/auth';
@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
       timestamp: new Date().toISOString(),
     });
     await persistDb(db);
-    void sendEmail(buildWelcomeEmail({ name: newUser.name, email: newUser.email }));
+    after(() => sendEmail(buildWelcomeEmail({ name: newUser.name, email: newUser.email })));
 
     const token = signSessionToken({ userId: newUser.id, email: newUser.email, role: newUser.role });
     const res = NextResponse.json(
